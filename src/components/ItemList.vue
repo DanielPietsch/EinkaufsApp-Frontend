@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import ItemEntry from './ItemEntry.vue'
+import type { Item } from '../types'
 
 defineProps<{
-  items: { id: number; name: string; done: boolean }[]
+  items: Item[]
 }>()
 </script>
 

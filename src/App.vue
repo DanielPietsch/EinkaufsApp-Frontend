@@ -2,38 +2,19 @@
 import { ref, onMounted } from 'vue'
 import ItemList from './components/ItemList.vue'
 import ItemForm from './components/ItemForm.vue'
+import { loadItems } from './api'
+import type { Item } from './types'
 
-// Bauplan für ein Item definieren
-interface Item {
-  id: number
-  name: string
-  done: boolean
-}
+// Die Liste startet leer und wird beim Laden der Seite vom Backend gefüllt
+const items = ref<Item[]>([])
 
-// Die Liste startet jetzt LEER (keine festen Dummy-Daten mehr im Frontend!)
-const items = ref<{ id: number; name: string; done: boolean }[]>([])
-
-// Diese Funktion holt die Daten per HTTP-GET vom Java-Backend
-function loadItems() {
-  const baseUrl = import.meta.env.VITE_BACKEND_BASE_URL
-  const endpoint = baseUrl + '/items'
-
-  const requestOptions: RequestInit = {
-    method: 'GET',
-    redirect: 'follow',
+// onMounted lädt die Items per GET, sobald die Seite im Browser angezeigt wird
+onMounted(async () => {
+  try {
+    items.value = await loadItems()
+  } catch (error) {
+    console.log('Fehler beim Laden:', error)
   }
-
-  fetch(endpoint, requestOptions)
-    .then((response) => response.json())
-    .then((result: Item[]) => {
-      items.value = result // Speichert die Antwort vom Backend in unsere Liste
-    })
-    .catch((error) => console.log('Fehler beim Laden:', error))
-}
-
-// onMounted führt loadItems() automatisch aus, sobald die Seite im Browser lädt
-onMounted(() => {
-  loadItems()
 })
 </script>
 

@@ -1,11 +1,9 @@
 <script setup lang="ts">
+import type { Item } from '../types'
+
 // Erwartet genau das Item-Objekt aus dem Backend/App.vue
 defineProps<{
-  item: {
-    id: number
-    name: string
-    done: boolean
-  }
+  item: Item
 }>()
 </script>
 
@@ -14,11 +12,12 @@ defineProps<{
     <!-- Checkbox spiegelt das boolean-Feld 'done' wider -->
     <input type="checkbox" :checked="item.done" />
 
-    <!-- Name des Artikels -->
+    <!-- Menge und Name des Artikels -->
+    <span class="item-quantity">{{ item.quantity }}×</span>
     <span class="item-name">{{ item.name }}</span>
 
-    <!-- ID aus dem Long-Feld -->
-    <span class="item-id">#{{ item.id }}</span>
+    <!-- Kategorie als kleines Etikett rechts -->
+    <span class="item-category">{{ item.category }}</span>
   </div>
 </template>
 
@@ -35,18 +34,26 @@ defineProps<{
   color: #212529;
 }
 
+.item-quantity {
+  font-weight: 600;
+  color: #495057;
+}
+
 .item-name {
   font-size: 1rem;
 }
 
-.item-id {
+.item-category {
   margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: #e9ecef;
   font-size: 0.8rem;
-  color: #6c757d;
+  color: #495057;
 }
 
 .is-done .item-name {
   text-decoration: line-through;
-  color: #adb5bd;
+  color: #6c757d;
 }
 </style>

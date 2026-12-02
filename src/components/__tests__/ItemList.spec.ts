@@ -4,8 +4,8 @@ import { mount } from '@vue/test-utils'
 import ItemList from '../ItemList.vue'
 
 const items = [
-  { id: 1, name: 'Milch', done: false },
-  { id: 2, name: 'Brot', done: true },
+  { id: 1, name: 'Milch', quantity: 2, category: 'Milchprodukte', done: false },
+  { id: 2, name: 'Brot', quantity: 1, category: 'Backwaren', done: true },
 ]
 
 describe('ItemList', () => {
@@ -20,5 +20,12 @@ describe('ItemList', () => {
     const wrapper = mount(ItemList, { props: { items } })
     expect(wrapper.findAll('.is-done')).toHaveLength(1)
     expect(wrapper.find('.is-done').text()).toContain('Brot')
+  })
+
+  it('zeigt Menge und Kategorie an', () => {
+    const wrapper = mount(ItemList, { props: { items } })
+    const milch = wrapper.find('.item-row')
+    expect(milch.find('.item-quantity').text()).toBe('2×')
+    expect(milch.find('.item-category').text()).toBe('Milchprodukte')
   })
 })
