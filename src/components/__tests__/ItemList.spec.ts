@@ -24,8 +24,31 @@ describe('ItemList', () => {
 
   it('zeigt Menge und Kategorie an', () => {
     const wrapper = mount(ItemList, { props: { items } })
-    const milch = wrapper.find('.item-row')
-    expect(milch.find('.item-quantity').text()).toBe('2×')
-    expect(milch.find('.item-category').text()).toBe('Milchprodukte')
+    // Backwaren steht in CATEGORIES vor Milchprodukte, deshalb ist Brot die erste Zeile
+    const brot = wrapper.find('.item-row')
+    expect(brot.find('.item-quantity').text()).toBe('1×')
+    expect(brot.find('.item-category').text()).toBe('Backwaren')
+  })
+  it('gruppiert nach Kategorie in der Reihenfolge von CATEGORIES', () => {
+    const kaese = { id: 3, name: 'Käse', quantity: 1, category: 'Milchprodukte', done: false }
+    const wrapper = mount(ItemList, { props: { items: [...items, kaese] } })
+    const groups = wrapper.findAll('.category-group')
+
+    expect(groups.map((group) => group.find('h2').text())).toEqual(['Backwaren', 'Milchprodukte'])
+    expect(groups.map((group) => group.findAll('.item-name').map((name) => name.text()))).toEqual([
+      ['Brot'],
+      ['Milch', 'Käse'],
+    ])
+  })
+
+  it('hängt Kategorien, die nicht in CATEGORIES stehen, hinten an', () => {
+    const batterien = { id: 4, name: 'Batterien', quantity: 4, category: 'Elektro', done: false }
+    const wrapper = mount(ItemList, { props: { items: [batterien, ...items] } })
+
+    expect(wrapper.findAll('h2').map((title) => title.text())).toEqual([
+      'Backwaren',
+      'Milchprodukte',
+      'Elektro',
+    ])
   })
 })

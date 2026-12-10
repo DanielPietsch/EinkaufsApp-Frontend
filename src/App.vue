@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import ItemList from './components/ItemList.vue'
 import ItemForm from './components/ItemForm.vue'
+import FilterBar from './components/FilterBar.vue'
 import { loadItems, updateItem, deleteItem } from './api'
 import type { Item } from './types'
 
@@ -10,6 +11,22 @@ const items = ref<Item[]>([])
 
 // Meldung, wenn Abhaken oder Löschen im Backend nicht geklappt hat
 const errorMessage = ref('')
+
+// Suchtext und Filter, FilterBar ändert beide per v-model
+const search = ref('')
+const hideDone = ref(false)
+
+// Ohne Suchtext passt jeder Artikel, sonst muss der Name den Suchtext enthalten,
+// egal ob groß oder klein geschrieben. Ist "Erledigte ausblenden" an, fallen abgehakte weg.
+const visibleItems = computed(() => {
+  const crit = search.value.trim().toLowerCase()
+  return items.value
+    .filter((it) => crit.length < 1 || it.name.toLowerCase().includes(crit))
+    .filter((it) => !hideDone.value || !it.done)
+})
+
+// Für "x von y erledigt": zählt alle Artikel, auch die ausgeblendeten
+const doneCount = computed(() => items.value.filter((it) => it.done).length)
 
 // onMounted lädt die Items per GET, sobald die Seite im Browser angezeigt wird
 onMounted(async () => {
@@ -60,10 +77,22 @@ function replaceItem(saved: Item) {
     <!-- role="alert": Screenreader lesen die Meldung sofort vor -->
     <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
 
-    <ItemList :items="items" @toggle="toggleItem" @delete="removeItem" @update="replaceItem" />
+    <FilterBar v-model:search="search" v-model:hide-done="hideDone" />
+    <p v-if="items.length > 0" class="counter">{{ doneCount }} von {{ items.length }} erledigt</p>
+
+    <ItemList
+      :items="visibleItems"
+      @toggle="toggleItem"
+      @delete="removeItem"
+      @update="replaceItem"
+    />
+
+    <!-- Es gibt Artikel, aber keiner passt zu Suche oder Filter -->
+    <p v-if="items.length > 0 && visibleItems.length === 0" class="hint">
+      Keine passenden Artikel.
+    </p>
   </main>
 </template>
-
 <style scoped>
 /* Gleiche Optik wie die Fehlermeldung im Formular */
 .error {

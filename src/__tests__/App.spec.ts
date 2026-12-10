@@ -74,7 +74,6 @@ describe('App', () => {
 
     await wrapper.find('button[aria-label="Milch löschen"]').trigger('click')
     await flushPromises()
-
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringMatching(/\/items\/1$/),
       expect.objectContaining({ method: 'DELETE' }),
@@ -90,7 +89,8 @@ describe('App', () => {
     await wrapper.find('button[aria-label="Milch löschen"]').trigger('click')
     await flushPromises()
 
-    expect(wrapper.findAll('.item-name').map((name) => name.text())).toEqual(['Milch', 'Brot'])
+    // Die Liste ist nach Kategorie gruppiert, Backwaren steht vor Milchprodukte
+    expect(wrapper.findAll('.item-name').map((name) => name.text())).toEqual(['Brot', 'Milch'])
     expect(wrapper.find('[role="alert"]').text()).toContain('nicht gelöscht')
   })
 
@@ -112,7 +112,43 @@ describe('App', () => {
         body: expect.stringContaining('"name":"Hafermilch"'),
       }),
     )
-    expect(wrapper.findAll('.item-name').map((name) => name.text())).toEqual(['Hafermilch', 'Brot'])
-    expect(wrapper.find('.item-quantity').text()).toBe('3×')
+    expect(wrapper.findAll('.item-name').map((name) => name.text())).toEqual(['Brot', 'Hafermilch'])
+    const amounts = wrapper.findAll('.item-quantity').map((amount) => amount.text())
+    expect(amounts).toEqual(['1×', '3×'])
+  })
+
+  it('zeigt nur Artikel, deren Name den Suchtext enthält', async () => {
+    mockBackend(200)
+    const wrapper = mount(App)
+    await flushPromises()
+
+    // Groß- und Kleinschreibung spielt keine Rolle
+    await wrapper.find('#filter-search').setValue('MIL')
+    expect(wrapper.findAll('.item-name').map((name) => name.text())).toEqual(['Milch'])
+  })
+
+  it('blendet erledigte Artikel aus und zählt sie trotzdem mit', async () => {
+    mockBackend(200)
+    const wrapper = mount(App)
+    await flushPromises()
+    expect(wrapper.find('.counter').text()).toBe('0 von 2 erledigt')
+
+    await wrapper.find('input[aria-label="Milch erledigt"]').setValue(true)
+    await flushPromises()
+    await wrapper.find('#filter-hide-done').setValue(true)
+
+    expect(wrapper.findAll('.item-name').map((name) => name.text())).toEqual(['Brot'])
+    expect(wrapper.find('.counter').text()).toBe('1 von 2 erledigt')
+  })
+
+  it('meldet, wenn kein Artikel zur Suche passt', async () => {
+    mockBackend(200)
+    const wrapper = mount(App)
+    await flushPromises()
+
+    await wrapper.find('#filter-search').setValue('Käse')
+
+    expect(wrapper.find('.item-row').exists()).toBe(false)
+    expect(wrapper.find('.hint').text()).toBe('Keine passenden Artikel.')
   })
 })
