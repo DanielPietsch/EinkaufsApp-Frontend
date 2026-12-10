@@ -4,10 +4,13 @@ import ItemList from './components/ItemList.vue'
 import ItemForm from './components/ItemForm.vue'
 import { loadItems, updateItem, deleteItem } from './api'
 import type { Item } from './types'
+
 // Die Liste startet leer und wird beim Laden der Seite vom Backend gefüllt
 const items = ref<Item[]>([])
+
 // Meldung, wenn Abhaken oder Löschen im Backend nicht geklappt hat
 const errorMessage = ref('')
+
 // onMounted lädt die Items per GET, sobald die Seite im Browser angezeigt wird
 onMounted(async () => {
   try {
@@ -16,6 +19,7 @@ onMounted(async () => {
     console.log('Fehler beim Laden:', error)
   }
 })
+
 // Abhaken: Haken sofort umschalten und per PUT speichern. Klappt das nicht, Haken zurücksetzen.
 async function toggleItem(item: Item) {
   errorMessage.value = ''
@@ -28,6 +32,7 @@ async function toggleItem(item: Item) {
     errorMessage.value = `„${item.name}“ konnte nicht gespeichert werden.`
   }
 }
+
 // Löschen: erst im Backend per DELETE, danach aus der Liste entfernen
 async function removeItem(item: Item) {
   errorMessage.value = ''
@@ -39,16 +44,26 @@ async function removeItem(item: Item) {
     errorMessage.value = `„${item.name}“ konnte nicht gelöscht werden.`
   }
 }
+
+// Bearbeiten: Das Formular hat schon gespeichert, hier wird nur die Liste aktualisiert
+function replaceItem(saved: Item) {
+  errorMessage.value = ''
+  items.value = items.value.map((it) => (it.id === saved.id ? saved : it))
+}
 </script>
+
 <template>
   <main style="max-width: 500px; margin: 40px auto; font-family: sans-serif">
     <h1>🛒 EinkaufsApp</h1>
     <ItemForm @created="(item) => items.push(item)" />
+
     <!-- role="alert": Screenreader lesen die Meldung sofort vor -->
     <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
-    <ItemList :items="items" @toggle="toggleItem" @delete="removeItem" />
+
+    <ItemList :items="items" @toggle="toggleItem" @delete="removeItem" @update="replaceItem" />
   </main>
 </template>
+
 <style scoped>
 /* Gleiche Optik wie die Fehlermeldung im Formular */
 .error {
