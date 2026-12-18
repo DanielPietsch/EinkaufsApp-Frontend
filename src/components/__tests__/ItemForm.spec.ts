@@ -80,4 +80,17 @@ describe('ItemForm', () => {
     expect(wrapper.find('[role="alert"]').text()).toContain('Speichern fehlgeschlagen')
     expect(wrapper.emitted('created')).toBeUndefined()
   })
+
+  it('übernimmt Name und Kategorie aus der Barcode-Suche', async () => {
+    const product = { name: 'Nutella', category: 'Vorrat' }
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(fakeResponse(200, product)))
+
+    const wrapper = mount(ItemForm)
+    await wrapper.find('#barcode').setValue('4008400402222')
+    await wrapper.find('#barcode').trigger('keydown.enter')
+    await flushPromises()
+
+    expect(wrapper.find<HTMLInputElement>('#item-name').element.value).toBe('Nutella')
+    expect(wrapper.find<HTMLSelectElement>('#item-category').element.value).toBe('Vorrat')
+  })
 })

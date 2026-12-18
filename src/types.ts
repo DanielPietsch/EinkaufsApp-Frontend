@@ -11,6 +11,12 @@ export interface Item extends NewItem {
   id: number
 }
 
+// Was die Barcode-Suche im Backend zu einem Barcode liefert
+export interface Product {
+  name: string
+  category: string
+}
+
 // Feste Kategorien für die Auswahl im Formular (später auch für die Gruppierung)
 export const CATEGORIES = [
   'Obst & Gemüse',

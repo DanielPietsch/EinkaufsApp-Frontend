@@ -1,11 +1,23 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { createItem } from '../api'
-import { CATEGORIES, type Item } from '../types'
+import { CATEGORIES, type Item, type Product } from '../types'
+import BarcodeSearch from './BarcodeSearch.vue'
 
 const emit = defineEmits<{ created: [item: Item] }>()
 
 const name = ref('')
+const nameInput = ref<HTMLInputElement | null>(null)
+
+// Übernimmt das Ergebnis der Barcode-Suche. Der Cursor springt in den Namen,
+// damit man ihn vor dem Hinzufügen prüfen kann.
+function applyProduct(product: Product) {
+  errorMessage.value = ''
+  name.value = product.name
+  category.value = product.category
+  nameInput.value?.focus()
+}
+
 const quantity = ref(1)
 const category = ref('Sonstiges')
 const errorMessage = ref('')
@@ -38,9 +50,10 @@ async function save() {
 
 <template>
   <form class="item-form" @submit.prevent="save">
+    <BarcodeSearch @found="applyProduct" />
     <div class="field field-name">
       <label for="item-name">Artikel</label>
-      <input id="item-name" v-model="name" placeholder="z. B. Milch" required />
+      <input id="item-name" ref="nameInput" v-model="name" placeholder="z. B. Milch" required />
     </div>
 
     <div class="field">

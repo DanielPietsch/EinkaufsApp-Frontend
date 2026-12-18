@@ -1,4 +1,4 @@
-import type { Item, NewItem } from './types'
+import type { Item, NewItem, Product } from './types'
 
 // Basis-URL aus .env.development bzw. .env.production
 const baseUrl = import.meta.env.VITE_BACKEND_BASE_URL
@@ -38,4 +38,13 @@ export async function updateItem(item: Item): Promise<Item> {
 export async function deleteItem(id: number): Promise<void> {
   const response = await fetch(baseUrl + '/items/' + id, { method: 'DELETE' })
   checkResponse(response)
+}
+// GET /products/{barcode}: Name und Kategorie zu einem Barcode, null wenn es kein Produkt gibt
+export async function loadProduct(barcode: string): Promise<Product | null> {
+  const response = await fetch(baseUrl + '/products/' + barcode)
+  if (response.status === 404) {
+    return null
+  }
+  checkResponse(response)
+  return response.json()
 }
