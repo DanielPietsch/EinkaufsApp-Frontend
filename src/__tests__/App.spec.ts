@@ -172,4 +172,30 @@ describe('App', () => {
     expect(wrapper.find('.item-row').exists()).toBe(false)
     expect(wrapper.find('.hint').text()).toBe('Keine passenden Artikel.')
   })
+  it('zeigt beim Laden nur einen Hinweis', () => {
+    // Antwortet nie, wie ein Backend, das noch aufwacht
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockReturnValue(new Promise(() => {})))
+    const wrapper = mount(App)
+
+    expect(wrapper.find('[role="status"]').text()).toContain('Lade Einkaufsliste')
+    expect(wrapper.find('.item-form').exists()).toBe(false)
+  })
+
+  it('meldet, wenn die Liste nicht geladen werden kann', async () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(fakeResponse(503)))
+    const wrapper = mount(App)
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toContain('nicht geladen')
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+  })
+
+  it('zeigt bei einer leeren Liste einen Hinweis und das Formular', async () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(fakeResponse(200, [])))
+    const wrapper = mount(App)
+    await flushPromises()
+
+    expect(wrapper.find('.hint').text()).toContain('Noch keine Artikel')
+    expect(wrapper.find('.item-form').exists()).toBe(true)
+  })
 })

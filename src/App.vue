@@ -12,6 +12,10 @@ const items = ref<Item[]>([])
 // Meldung, wenn Abhaken oder Löschen im Backend nicht geklappt hat
 const errorMessage = ref('')
 
+// Beim Öffnen der Seite: Die Liste lädt noch, oder das Laden ist fehlgeschlagen
+const isLoading = ref(true)
+const loadFailed = ref(false)
+
 // Suchtext und Filter, FilterBar ändert beide per v-model
 const search = ref('')
 const hideDone = ref(false)
@@ -34,6 +38,9 @@ onMounted(async () => {
     items.value = await loadItems()
   } catch (error) {
     console.log('Fehler beim Laden:', error)
+    loadFailed.value = true
+  } finally {
+    isLoading.value = false
   }
 })
 
@@ -72,27 +79,37 @@ function replaceItem(saved: Item) {
 <template>
   <main style="max-width: 500px; margin: 40px auto; font-family: sans-serif">
     <h1>🛒 EinkaufsApp</h1>
-    <ItemForm @created="(item) => items.push(item)" />
 
-    <!-- role="alert": Screenreader lesen die Meldung sofort vor -->
-    <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
-
-    <FilterBar v-model:search="search" v-model:hide-done="hideDone" />
-    <p v-if="items.length > 0" class="counter">{{ doneCount }} von {{ items.length }} erledigt</p>
-
-    <ItemList
-      :items="visibleItems"
-      @toggle="toggleItem"
-      @delete="removeItem"
-      @update="replaceItem"
-    />
-
-    <!-- Es gibt Artikel, aber keiner passt zu Suche oder Filter -->
-    <p v-if="items.length > 0 && visibleItems.length === 0" class="hint">
-      Keine passenden Artikel.
+    <!-- Formular erst nach dem Laden: Sonst könnte die Liste einen neuen Artikel überschreiben. -->
+    <p v-if="isLoading" role="status">
+      Lade Einkaufsliste … Nach längerer Pause kann das bis zu zwei Minuten dauern.
     </p>
+    <p v-else-if="loadFailed" class="error" role="alert">
+      Die Einkaufsliste konnte nicht geladen werden. Bitte die Seite neu laden.
+    </p>
+    <template v-else>
+      <ItemForm @created="(item) => items.push(item)" />
+
+      <!-- role="alert": Screenreader lesen die Meldung sofort vor -->
+      <p v-if="errorMessage" class="error" role="alert">{{ errorMessage }}</p>
+
+      <FilterBar v-model:search="search" v-model:hide-done="hideDone" />
+      <p v-if="items.length > 0" class="counter">{{ doneCount }} von {{ items.length }} erledigt</p>
+
+      <ItemList
+        :items="visibleItems"
+        @toggle="toggleItem"
+        @delete="removeItem"
+        @update="replaceItem"
+      />
+
+      <!-- Noch gar keine Artikel, oder keiner passt zu Suche oder Filter -->
+      <p v-if="items.length === 0" class="hint">Noch keine Artikel. Oben legst du den ersten an.</p>
+      <p v-else-if="visibleItems.length === 0" class="hint">Keine passenden Artikel.</p>
+    </template>
   </main>
 </template>
+
 <style scoped>
 /* Gleiche Optik wie die Fehlermeldung im Formular */
 .error {
