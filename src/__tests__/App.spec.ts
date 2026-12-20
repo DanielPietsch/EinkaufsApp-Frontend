@@ -1,7 +1,8 @@
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 import { mount, flushPromises } from '@vue/test-utils'
 import App from '../App.vue'
+import { logout, setUser, user } from '../auth'
 
 // Baut eine Antwort, wie fetch sie liefern würde (nur die Teile, die api.ts benutzt)
 function fakeResponse(status: number, body?: unknown): Response {
@@ -37,8 +38,51 @@ function mockBackend(changeStatus: number) {
 }
 
 describe('App', () => {
+  // Alle Tests starten angemeldet
+  beforeEach(() => {
+    setUser({ username: 'lina', token: 'abc' })
+  })
+
   afterEach(() => {
+    logout()
     vi.unstubAllGlobals()
+  })
+
+  it('zeigt ohne Anmeldung nur das Formular und lädt keine Artikel', async () => {
+    logout()
+    const fetchMock = mockBackend(200)
+    const wrapper = mount(App)
+    await flushPromises()
+
+    expect(wrapper.find('.login-form').exists()).toBe(true)
+    expect(wrapper.find('.item-form').exists()).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('lädt die Artikel mit dem Token und entfernt sie beim Abmelden', async () => {
+    const fetchMock = mockBackend(200)
+    const wrapper = mount(App)
+    await flushPromises()
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/items$/),
+      expect.objectContaining({ headers: { Authorization: 'Bearer abc' } }),
+    )
+    expect(wrapper.find('.account').text()).toContain('lina')
+    expect(wrapper.findAll('.item-row')).toHaveLength(2)
+
+    await wrapper.find('.account button').trigger('click')
+    expect(wrapper.find('.item-row').exists()).toBe(false)
+    expect(wrapper.find('.login-form').exists()).toBe(true)
+  })
+
+  it('geht zurück zur Anmeldung, wenn das Token abgelaufen ist', async () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(fakeResponse(401)))
+    const wrapper = mount(App)
+    await flushPromises()
+
+    expect(user.value).toBeNull()
+    expect(wrapper.find('.login-form').exists()).toBe(true)
   })
 
   it('speichert das Abhaken per PUT und streicht den Artikel durch', async () => {

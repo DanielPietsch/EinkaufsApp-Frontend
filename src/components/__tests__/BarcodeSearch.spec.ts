@@ -28,7 +28,10 @@ describe('BarcodeSearch', () => {
     await wrapper.find('button').trigger('click')
     await flushPromises()
 
-    expect(fetchMock).toHaveBeenCalledWith(expect.stringMatching(/\/products\/4008400402222$/))
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(/\/products\/4008400402222$/),
+      expect.anything(),
+    )
     expect(wrapper.emitted('found')).toEqual([[nutella]])
   })
 
