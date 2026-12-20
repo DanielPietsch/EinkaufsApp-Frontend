@@ -11,11 +11,14 @@ function fakeResponse(status: number, body?: unknown): Response {
     json: () => Promise.resolve(body),
   } as Response
 }
-
-// Spielt das Backend: GET liefert zwei Artikel, PUT und DELETE antworten mit changeStatus.
+// Spielt das Backend: GET liefert zwei Artikel, POST speichert mit id 3,
+// PUT und DELETE antworten mit changeStatus.
 // PUT schickt wie das echte Backend das gespeicherte Item zurück.
 function mockBackend(changeStatus: number) {
   const fetchMock = vi.fn<typeof fetch>((_url, options) => {
+    if (options?.method === 'POST') {
+      return Promise.resolve(fakeResponse(201, { id: 3, ...JSON.parse(String(options.body)) }))
+    }
     if (options?.method === 'PUT') {
       return Promise.resolve(fakeResponse(changeStatus, JSON.parse(String(options.body))))
     }
@@ -115,6 +118,24 @@ describe('App', () => {
     expect(wrapper.findAll('.item-name').map((name) => name.text())).toEqual(['Brot', 'Hafermilch'])
     const amounts = wrapper.findAll('.item-quantity').map((amount) => amount.text())
     expect(amounts).toEqual(['1×', '3×'])
+  })
+
+  it('zeigt einen neuen Artikel in seiner Kategorie und zählt ihn mit', async () => {
+    mockBackend(200)
+    const wrapper = mount(App)
+    await flushPromises()
+
+    await wrapper.find('#item-name').setValue('Käse')
+    await wrapper.find('#item-category').setValue('Milchprodukte')
+    await wrapper.find('.item-form').trigger('submit')
+    await flushPromises()
+
+    const groups = wrapper.findAll('.category-group')
+    expect(groups.map((group) => group.findAll('.item-name').map((name) => name.text()))).toEqual([
+      ['Brot'],
+      ['Milch', 'Käse'],
+    ])
+    expect(wrapper.find('.counter').text()).toBe('0 von 3 erledigt')
   })
 
   it('zeigt nur Artikel, deren Name den Suchtext enthält', async () => {
